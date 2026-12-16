@@ -38,8 +38,8 @@ jobs:
         id: vercel-preview
         run: |
           BRANCH="${{ github.head_ref }}"
-          # Sanitize: lowercase, replace non-alphanumeric with hyphens, collapse and trim hyphens
-          SLUG=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/-\+/-/g' | sed 's/^-//;s/-$//')
+          # Sanitize like Vercel: lowercase, drop dots, replace other non-alphanumerics with hyphens, collapse and trim hyphens
+          SLUG=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | tr -d '.' | sed 's/[^a-z0-9]/-/g' | sed 's/-\+/-/g' | sed 's/^-//;s/-$//')
           URL="https://ktimahub-git-${SLUG}-teohaik.vercel.app"
           echo "preview_url=$URL" >> "$GITHUB_OUTPUT"
           echo "Waiting for preview: $URL"
