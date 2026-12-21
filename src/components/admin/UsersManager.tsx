@@ -205,7 +205,7 @@ function PersonModal({
   const [motherName, setMotherName] = useState(user?.motherName ?? "");
   const [afm, setAfm] = useState(user?.afm ?? "");
   const [idCardNumber, setIdCardNumber] = useState(user?.idCardNumber ?? "");
-  const [birthDate, setBirthDate] = useState(user?.birthDate ? String(user.birthDate).slice(0, 10) : "");
+  const [birthDate, setBirthDate] = useState(toDateInput(user?.birthDate));
   const [email, setEmail] = useState(user?.email ?? "");
   const [roles, setRoles] = useState<Role[]>(user?.roles?.length ? user.roles : ["LEASEHOLDER"]);
   const [access, setAccess] = useState<Access>("none");
@@ -445,6 +445,13 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
       </div>
     </div>
   );
+}
+
+/** Date from the server page (Date object) or the API (ISO string) → "YYYY-MM-DD". */
+function toDateInput(v: Date | string | null | undefined): string {
+  if (!v) return "";
+  const d = v instanceof Date ? v : new Date(v);
+  return isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 }
 
 const inp = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500";
