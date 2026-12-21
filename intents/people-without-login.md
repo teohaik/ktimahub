@@ -1,6 +1,6 @@
 # Intent: People without a login (leaseholders as records, login optional)
 
-**Status:** Design, waiting for owner approval
+**Status:** Design approved 2026-12-21, in progress
 **Created:** 2026-12-21
 **Area:** Super Admin — Users (`/users`), Land Owner — field form (leaseholder picker)
 
@@ -39,7 +39,7 @@ New columns on `User`, all nullable in the database so existing rows stay valid:
 | `lastName` | Επώνυμο | yes |
 | `fatherName` | Πατρώνυμο | no |
 | `motherName` | Μητρώνυμο | no |
-| `afm` | ΑΦΜ | see open question 1 |
+| `afm` | ΑΦΜ | no (optional for everyone) |
 | `idCardNumber` | ΑΔΤ | no |
 | `birthDate` (date only) | Ημ. Γέννησης | no |
 
@@ -49,7 +49,7 @@ New columns on `User`, all nullable in the database so existing rows stay valid:
   so the admin can fix any row by editing it).
 - New `UserStatus` value `NO_ACCOUNT`: a person on record with no login. Badge in the users table:
   "Χωρίς λογαριασμό". Existing values stay (`INVITED`, `PENDING_VERIFICATION`, `ACTIVE`).
-- `afm` unique (partial: only when filled), see open question 2.
+- `afm` unique when filled (Postgres unique allows many NULLs).
 
 ## Validation
 
@@ -67,7 +67,9 @@ One form for adding and editing, grouped in two sections:
    - **Χωρίς λογαριασμό** (default): email optional, no password. Status `NO_ACCOUNT`.
    - **Αποστολή πρόσκλησης με email**: email becomes required; on save the person is created and
      the invitation email goes out (existing invite email and accept page). Status `INVITED`.
-   - **Ορισμός κωδικού τώρα**: email and password required, as today. Status `ACTIVE`.
+   - **Ορισμός κωδικού τώρα**: email and password required, as today. Status `ACTIVE`. Kept for
+     people who can't manage an invite email (e.g. elderly leaseholders); the form notes that the
+     invitation is the safer option.
 
 On mobile the sections stack in one column (hard requirement of the app).
 
@@ -113,9 +115,8 @@ Unchanged for now (admin only). Note: deleting a leaseholder clears them from cr
 - E2E (admin): ΑΦΜ check-digit rejects a wrong number; duplicate ΑΦΜ is rejected.
 - Unit: ΑΦΜ validator, name sync (`"Επώνυμο Όνομα"`).
 
-## Open questions for the owner
+## Owner answers (2026-12-21)
 
-1. Is ΑΦΜ required for every person, or only for leaseholders (admins/owners optional)? Existing
-   users without ΑΦΜ stay valid until someone edits them.
-2. Should ΑΦΜ be unique (one record per person), or can the same ΑΦΜ appear twice?
-3. Keep "Ορισμός κωδικού τώρα" (admin sets the password), or only allow invitations?
+1. ΑΦΜ is optional for everyone (the role may not be known when a person is first entered).
+2. ΑΦΜ is unique: one record per person.
+3. Keep "Ορισμός κωδικού τώρα" as an optional, secondary choice; invitation is the normal path.
