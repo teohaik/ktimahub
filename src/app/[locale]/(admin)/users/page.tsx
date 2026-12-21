@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
 import { getTranslations } from "next-intl/server";
 import UsersManager from "@/components/admin/UsersManager";
+import { personSelect } from "@/lib/person";
 
 export default async function UsersPage({
   params,
@@ -13,7 +14,7 @@ export default async function UsersPage({
   const t = await getTranslations();
 
   const users = await db.user.findMany({
-    select: { id: true, name: true, email: true, roles: true, createdAt: true },
+    select: personSelect,
     orderBy: { name: "asc" },
   });
 

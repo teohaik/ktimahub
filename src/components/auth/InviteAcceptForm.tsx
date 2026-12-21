@@ -9,6 +9,8 @@ interface Props {
   email: string;
   roles: string[];
   locale: string;
+  /** Name the admin already entered; when set we don't ask for it again. */
+  knownName?: string | null;
 }
 
 const ROLE_LABELS: Record<string, { el: string; en: string }> = {
@@ -17,7 +19,7 @@ const ROLE_LABELS: Record<string, { el: string; en: string }> = {
   LEASEHOLDER: { el: "Ενοικιαστής", en: "Leaseholder" },
 };
 
-export default function InviteAcceptForm({ token, email, roles, locale }: Props) {
+export default function InviteAcceptForm({ token, email, roles, locale, knownName }: Props) {
   const t = useTranslations("invite");
   const [view, setView] = useState<"choose" | "credentials">("choose");
   const [name, setName] = useState("");
@@ -48,7 +50,7 @@ export default function InviteAcceptForm({ token, email, roles, locale }: Props)
     const res = await fetch(`/api/invites/${token}/accept`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, password }),
+      body: JSON.stringify(knownName ? { password } : { name, password }),
     });
 
     if (!res.ok) {
@@ -79,6 +81,7 @@ export default function InviteAcceptForm({ token, email, roles, locale }: Props)
       {/* Header */}
       <div className="bg-green-700 px-6 py-5 text-white text-center">
         <p className="font-semibold text-lg">{t("title")}</p>
+        {knownName && <p className="text-white text-sm mt-1">{knownName}</p>}
         <p className="text-green-200 text-sm mt-1">{email}</p>
         <span className="inline-block mt-2 bg-green-600 text-white text-xs font-medium px-3 py-1 rounded-full">
           {roleLabels}
@@ -124,19 +127,21 @@ export default function InviteAcceptForm({ token, email, roles, locale }: Props)
             ← {t("back")}
           </button>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t("yourName")}
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              autoFocus
-              className={inp}
-            />
-          </div>
+          {!knownName && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                {t("yourName")}
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                autoFocus
+                className={inp}
+              />
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">

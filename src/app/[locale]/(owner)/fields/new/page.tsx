@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getTranslations } from "next-intl/server";
 import FieldForm from "@/components/fields/FieldForm";
 import Link from "next/link";
+import { leaseholderLabel } from "@/lib/person";
 
 export default async function NewFieldPage({
   params,
@@ -16,7 +17,7 @@ export default async function NewFieldPage({
   const [leaseholders, crops] = await Promise.all([
     db.user.findMany({
       where: { roles: { has: "LEASEHOLDER" } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, afm: true },
       orderBy: { name: "asc" },
     }),
     db.crop.findMany({ orderBy: { nameEl: "asc" } }),
@@ -31,7 +32,7 @@ export default async function NewFieldPage({
         <span>/</span>
         <span className="text-gray-900">{t("fields.addField")}</span>
       </div>
-      <FieldForm leaseholders={leaseholders} crops={crops} />
+      <FieldForm leaseholders={leaseholders.map((l) => ({ id: l.id, name: leaseholderLabel(l) }))} crops={crops} />
     </div>
   );
 }
