@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,6 +53,7 @@ export default function FieldsTable({ fields, locale }: Props) {
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [ownershipFilter, setOwnershipFilter] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [cropFilter, setCropFilter] = useState<string[]>([]);
 
   const ownershipOptions = Array.from(
     new Set(rows.map((f) => f.ownershipPercentage).filter((p): p is number => p != null))
@@ -73,6 +74,23 @@ export default function FieldsTable({ fields, locale }: Props) {
       ? ownershipFilter
       : null;
 
+  // Crop filter options: only crops that appear in the owner's fields (within the current ownership filter),
+  // plus "no crop" if such fields exist. Crops already ticked stay listed so they can be unticked.
+  const cropOptions = useMemo(() => {
+    const visible = rows.filter((f) => activeOwnership == null || f.ownershipPercentage === activeOwnership);
+    const keep = (f: Field) => visible.includes(f) || cropFilter.includes(f.crop?.id ?? NO_CROP);
+    const byId = new Map<string, { nameEl: string; nameEn: string }>();
+    for (const f of rows) if (f.crop && keep(f)) byId.set(f.crop.id, f.crop);
+    const opts: CropFilterOption[] = [...byId.entries()]
+      .map(([id, c]) => ({ id, label: locale.startsWith("el") ? c.nameEl : c.nameEn }))
+      .sort((a, b) => a.label.localeCompare(b.label, "el"));
+    if (rows.some((f) => !f.crop && keep(f))) opts.push({ id: NO_CROP, label: t("fields.filterNoCrop") });
+    return opts;
+  }, [rows, activeOwnership, cropFilter, locale, t]);
+
+  // Selected crops that no longer exist in the table (field deleted) are ignored
+  const activeCrops = cropFilter.filter((id) => cropOptions.some((o) => o.id === id));
+
   // Global search over every displayed column (both crop languages; numbers as shown and as raw digits).
   // The normalized text is built once per row; each keystroke only re-runs the substring checks.
   const searchText = useMemo(
@@ -87,6 +105,7 @@ export default function FieldsTable({ fields, locale }: Props) {
   const terms = searchTerms(query);
   const filtered = rows.filter((f) =>
     (activeOwnership == null || f.ownershipPercentage === activeOwnership) &&
+    (activeCrops.length === 0 || activeCrops.includes(f.crop?.id ?? NO_CROP)) &&
     matchesSearch(searchText.get(f.id) ?? "", terms)
   );
 
@@ -108,7 +127,7 @@ export default function FieldsTable({ fields, locale }: Props) {
 
   const cropName = (c: { nameEl: string; nameEn: string }) => locale.startsWith("el") ? c.nameEl : c.nameEn;
 
-  // Exports exactly what the desktop table shows: current ownership filter, search and sort order, no actions column.
+  // Exports exactly what the desktop table shows: current ownership and crop filters, search and sort order, no actions column.
   // Semicolon delimiter + UTF-8 BOM so Greek-locale Excel opens it in columns with correct characters.
   function handleExportCsv() {
     const isEl = locale.startsWith("el");
@@ -171,6 +190,11 @@ export default function FieldsTable({ fields, locale }: Props) {
             ))}
           </>
         )}
+        {(cropOptions.length > 1 || activeCrops.length > 0) && (
+          <div className="sm:hidden">
+            <CropFilter options={cropOptions} selected={activeCrops} onChange={setCropFilter} label={t("fields.crop")} variant="toolbar" />
+          </div>
+        )}
         <div className="ml-auto flex items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:flex-none sm:w-64">
             <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400">
@@ -211,7 +235,7 @@ export default function FieldsTable({ fields, locale }: Props) {
       {/* Mobile cards */}
       <div className="sm:hidden divide-y divide-gray-100">
         {sorted.length === 0 && (
-          <p className="p-6 text-center text-sm text-gray-500">{t("fields.noResults", { query })}</p>
+          <p className="p-6 text-center text-sm text-gray-500">{query.trim() ? t("fields.noResults", { query }) : t("fields.noResultsFilter")}</p>
         )}
         {sorted.map((f, i) => (
           <div key={f.id} className="p-4 space-y-1 cursor-pointer hover:bg-green-50 transition-colors" onClick={() => router.push(`/${locale}/fields/${f.id}`)}>
@@ -302,7 +326,13 @@ export default function FieldsTable({ fields, locale }: Props) {
                 <SortHeader label={t("fields.calculatedArea")} col="calculatedArea" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} right />
               </th>
               <th className="px-4 py-3 font-semibold text-right">{t("fields.ownership")}</th>
-              <th className="px-4 py-3 font-semibold">{t("fields.crop")}</th>
+              <th className="px-4 py-3 font-semibold">
+                {cropOptions.length > 1 || activeCrops.length > 0 ? (
+                  <CropFilter options={cropOptions} selected={activeCrops} onChange={setCropFilter} label={t("fields.crop")} variant="header" />
+                ) : (
+                  t("fields.crop")
+                )}
+              </th>
               <th className="px-4 py-3 font-semibold">{t("fields.leaseholder")}</th>
               <th className="px-4 py-3 font-semibold">{t("common.actions")}</th>
             </tr>
@@ -311,7 +341,7 @@ export default function FieldsTable({ fields, locale }: Props) {
             {sorted.length === 0 && (
               <tr data-empty-state>
                 <td colSpan={COLUMN_COUNT} className="px-4 py-8 text-center text-gray-500">
-                  {t("fields.noResults", { query })}
+                  {query.trim() ? t("fields.noResults", { query }) : t("fields.noResultsFilter")}
                 </td>
               </tr>
             )}
@@ -407,6 +437,113 @@ export default function FieldsTable({ fields, locale }: Props) {
         </table>
       </div>
     </div>
+  );
+}
+
+const NO_CROP = "__none__";
+
+interface CropFilterOption {
+  id: string;
+  label: string;
+}
+
+/**
+ * Checkbox filter for the Crop column. Desktop: a button in the column header.
+ * Mobile: the same control in the toolbar (the table header is hidden there).
+ * No box ticked = all crops shown; ticked boxes are ORed.
+ */
+function CropFilter({
+  options, selected, onChange, label, variant,
+}: {
+  options: CropFilterOption[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  label: string;
+  variant: "header" | "toolbar";
+}) {
+  const t = useTranslations("fields");
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function toggle(id: string) {
+    onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  }
+
+  const active = selected.length > 0;
+  const buttonClass =
+    variant === "header"
+      ? `flex items-center gap-1 transition-colors ${active ? "text-yellow-200" : "hover:text-green-200"}`
+      : `flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${active ? "bg-green-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`;
+
+  return (
+    <div ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        aria-label={t("filterCrop")}
+        title={t("filterCrop")}
+        className={buttonClass}
+      >
+        {label}
+        <FilterIcon />
+        {active && <span className="tabular-nums">({selected.length})</span>}
+      </button>
+      {open && (
+        <div
+          role="group"
+          aria-label={t("filterCrop")}
+          className={`absolute z-20 mt-2 w-56 max-h-72 overflow-y-auto rounded-lg border border-gray-200 bg-white p-2 shadow-lg text-left font-normal normal-case text-sm text-gray-700 ${variant === "header" ? "right-0" : "left-0"}`}
+        >
+          {options.map((o) => (
+            <label key={o.id} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-gray-50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={selected.includes(o.id)}
+                onChange={() => toggle(o.id)}
+                className="accent-green-600"
+              />
+              <span className={o.id === NO_CROP ? "italic text-gray-500" : ""}>{o.label}</span>
+            </label>
+          ))}
+          <div className="mt-1 border-t border-gray-100 pt-1">
+            <button
+              type="button"
+              onClick={() => onChange([])}
+              disabled={!active}
+              className="w-full rounded px-2 py-1.5 text-left text-xs font-medium text-green-700 hover:bg-green-50 disabled:text-gray-300 disabled:hover:bg-transparent"
+            >
+              {t("filterClear")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+      <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
+    </svg>
   );
 }
 
