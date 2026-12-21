@@ -22,7 +22,7 @@ export default async function CropHistoryPage({
     }),
     db.crop.findMany({ orderBy: { nameEl: "asc" } }),
     db.user.findMany({
-      where: { roles: { has: "LEASEHOLDER" }, status: "ACTIVE" },
+      where: { roles: { has: "LEASEHOLDER" } },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),

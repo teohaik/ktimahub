@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import FieldForm from "@/components/fields/FieldForm";
 import Link from "next/link";
 import type { LatLng } from "@/lib/map/types";
+import { leaseholderLabel } from "@/lib/person";
 
 export default async function EditFieldPage({
   params,
@@ -19,7 +20,7 @@ export default async function EditFieldPage({
     db.field.findUnique({ where: { id, ownerId: session.user.id } }),
     db.user.findMany({
       where: { roles: { has: "LEASEHOLDER" } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, afm: true },
       orderBy: { name: "asc" },
     }),
     db.field.findMany({
@@ -46,7 +47,7 @@ export default async function EditFieldPage({
         <span className="text-gray-900">{field.name}</span>
       </div>
       <FieldForm
-        leaseholders={leaseholders}
+        leaseholders={leaseholders.map((l) => ({ id: l.id, name: leaseholderLabel(l) }))}
         crops={crops}
         prevId={prevId}
         nextId={nextId}

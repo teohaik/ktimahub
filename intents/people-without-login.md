@@ -1,6 +1,6 @@
 # Intent: People without a login (leaseholders as records, login optional)
 
-**Status:** Design approved 2026-12-21, in progress
+**Status:** Implemented (v0.10.0), PR open
 **Created:** 2026-12-21
 **Area:** Super Admin — Users (`/users`), Land Owner — field form (leaseholder picker)
 

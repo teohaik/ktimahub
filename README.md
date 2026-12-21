@@ -27,7 +27,9 @@ A bilingual (Greek / English) web application for managing agricultural fields a
 - Interface defaults to Greek
 
 ### Super Admin
-- Create and manage user accounts with name, email, role, and optional password
+- Keep a record of every person (first/last name, father's and mother's name, ΑΦΜ, ΑΔΤ, date of birth); email and login are optional, so a leaseholder can be assigned to fields without an account
+- Choose app access per person: no account, email invitation, or a password set by the admin
+- Send (or resend) an invitation later from the users table
 - **Email invitations** — invite users by email with a chosen role; invited users accept via Google OAuth or by setting a password; powered by Resend
 - Assign roles: Super Admin, Land Owner, Leaseholder
 

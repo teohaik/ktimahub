@@ -17,6 +17,7 @@ enum UserStatus {
   INVITED
   PENDING_VERIFICATION
   ACTIVE
+  NO_ACCOUNT // person on record (e.g. a leaseholder) who cannot log in
 }
 
 enum CropType {
@@ -39,7 +40,14 @@ enum CultivationType {
 
 model User {
   id            String    @id @default(cuid())
-  name          String?
+  name          String?   // display name, kept as "lastName firstName" when those are set
+  firstName     String?
+  lastName      String?
+  fatherName    String?
+  motherName    String?
+  afm           String?   @unique // Greek tax id (ΑΦΜ), 9 digits
+  idCardNumber  String?   // ΑΔΤ
+  birthDate     DateTime? @db.Date
   email         String?   @unique
   emailVerified DateTime?
   image         String?

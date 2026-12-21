@@ -11,6 +11,10 @@ export default async function InvitePage({ params }: Props) {
 
   const invite = await db.invite.findUnique({ where: { token } });
 
+  const invitedUser = invite?.userId
+    ? await db.user.findUnique({ where: { id: invite.userId }, select: { name: true } })
+    : null;
+
   const isInvalid =
     !invite || !!invite.usedAt || invite.expiresAt < new Date();
   const isUsed = invite?.usedAt != null;
@@ -41,6 +45,7 @@ export default async function InvitePage({ params }: Props) {
               token={token}
               email={invite!.email}
               roles={invite!.roles as string[]}
+              knownName={invitedUser?.name ?? null}
               locale={locale}
             />
           )}
