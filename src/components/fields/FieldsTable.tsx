@@ -59,17 +59,6 @@ export default function FieldsTable({ fields, locale }: Props) {
     new Set(rows.map((f) => f.ownershipPercentage).filter((p): p is number => p != null))
   ).sort((a, b) => a - b);
 
-  // Crops present in the owner's fields (+ "no crop" if any field has none), for the crop column filter
-  const cropOptions = useMemo(() => {
-    const byId = new Map<string, { nameEl: string; nameEn: string }>();
-    for (const f of rows) if (f.crop) byId.set(f.crop.id, f.crop);
-    const opts: CropFilterOption[] = [...byId.entries()]
-      .map(([id, c]) => ({ id, label: locale.startsWith("el") ? c.nameEl : c.nameEn }))
-      .sort((a, b) => a.label.localeCompare(b.label, "el"));
-    if (rows.some((f) => !f.crop)) opts.push({ id: NO_CROP, label: t("fields.filterNoCrop") });
-    return opts;
-  }, [rows, locale, t]);
-
   function handleSort(key: SortKey) {
     if (key === sortKey) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -84,6 +73,20 @@ export default function FieldsTable({ fields, locale }: Props) {
     ownershipFilter != null && ownershipOptions.length > 1 && ownershipOptions.includes(ownershipFilter)
       ? ownershipFilter
       : null;
+
+  // Crop filter options: only crops that appear in the owner's fields (within the current ownership filter),
+  // plus "no crop" if such fields exist. Crops already ticked stay listed so they can be unticked.
+  const cropOptions = useMemo(() => {
+    const visible = rows.filter((f) => activeOwnership == null || f.ownershipPercentage === activeOwnership);
+    const keep = (f: Field) => visible.includes(f) || cropFilter.includes(f.crop?.id ?? NO_CROP);
+    const byId = new Map<string, { nameEl: string; nameEn: string }>();
+    for (const f of rows) if (f.crop && keep(f)) byId.set(f.crop.id, f.crop);
+    const opts: CropFilterOption[] = [...byId.entries()]
+      .map(([id, c]) => ({ id, label: locale.startsWith("el") ? c.nameEl : c.nameEn }))
+      .sort((a, b) => a.label.localeCompare(b.label, "el"));
+    if (rows.some((f) => !f.crop && keep(f))) opts.push({ id: NO_CROP, label: t("fields.filterNoCrop") });
+    return opts;
+  }, [rows, activeOwnership, cropFilter, locale, t]);
 
   // Selected crops that no longer exist in the table (field deleted) are ignored
   const activeCrops = cropFilter.filter((id) => cropOptions.some((o) => o.id === id));
@@ -187,7 +190,7 @@ export default function FieldsTable({ fields, locale }: Props) {
             ))}
           </>
         )}
-        {cropOptions.length > 1 && (
+        {(cropOptions.length > 1 || activeCrops.length > 0) && (
           <div className="sm:hidden">
             <CropFilter options={cropOptions} selected={activeCrops} onChange={setCropFilter} label={t("fields.crop")} variant="toolbar" />
           </div>
@@ -324,7 +327,7 @@ export default function FieldsTable({ fields, locale }: Props) {
               </th>
               <th className="px-4 py-3 font-semibold text-right">{t("fields.ownership")}</th>
               <th className="px-4 py-3 font-semibold">
-                {cropOptions.length > 1 ? (
+                {cropOptions.length > 1 || activeCrops.length > 0 ? (
                   <CropFilter options={cropOptions} selected={activeCrops} onChange={setCropFilter} label={t("fields.crop")} variant="header" />
                 ) : (
                   t("fields.crop")

@@ -15,7 +15,9 @@ that have one or more chosen crops.
   small panel with one checkbox per crop and a "Καθαρισμός φίλτρου" (clear) action.
 - **Mobile:** the table header is hidden, so the same control appears as a chip in the toolbar.
 - **Options:** only the crops that appear in the owner's fields, sorted by name, plus
-  "Χωρίς καλλιέργεια" when some fields have no crop. Labels follow the UI language.
+  "Χωρίς καλλιέργεια" when some fields have no crop. A crop type with no field (e.g. Βίκος when no
+  field has it) is not listed. With an ownership filter on, only crops of those fields are listed
+  (a crop already ticked stays listed so it can be unticked). Labels follow the UI language.
 - **Matching:** no box ticked = all fields. Several boxes = any of them (OR).
 - **Active state:** the header/chip shows the number of ticked crops, e.g. "Καλλιέργεια (2)".
 - **Combines** with the ownership filter and the search (AND), keeps the sort.
